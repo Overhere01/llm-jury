@@ -1,0 +1,19 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# Secrets and local settings
+.env
+
+# Generated outputs (rebuilt by the scripts)
+out/
+*.sqlite
+*.db
+.DS_Store
