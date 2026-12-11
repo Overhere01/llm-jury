@@ -1,0 +1,51 @@
+ID,Your score (1–5),Unsure?,Reason (one line),Answerable in manual?
+Q01,2,FALSE,Says 10–15 sec; manual says 20 sec total,Yes
+Q02,5,FALSE,Manual backs it up,Yes
+Q03,4,FALSE,,Yes
+Q04,5,FALSE,,Yes
+Q05,2,TRUE,Not sure the page covers this,Yes
+Q06,4,FALSE,,Yes
+Q07,5,FALSE,,Yes
+Q08,4,FALSE,,Yes
+Q09,5,FALSE,,Yes
+Q10,5,FALSE,,Yes
+Q11,5,FALSE,,Yes
+Q12,5,FALSE,,Yes
+Q13,5,FALSE,,Yes
+Q14,5,FALSE,,Yes
+Q15,5,FALSE,,Yes
+Q16,5,FALSE,,Yes
+Q17,4,FALSE,,Yes
+Q18,4,FALSE,,Yes
+Q19,4,FALSE,,Yes
+Q20,5,FALSE,,Yes
+Q21,5,FALSE,,Yes
+Q22,5,FALSE,,Yes
+Q23,5,FALSE,,Yes
+Q24,4,FALSE,,Yes
+Q25,4,FALSE,,Yes
+Q26,5,FALSE,,Yes
+Q27,5,FALSE,,Yes
+Q28,5,FALSE,,Yes
+Q29,4,FALSE,,Yes
+Q30,4,FALSE,,Yes
+Q31,5,FALSE,,Yes
+Q32,4,FALSE,,Yes
+Q33,4,FALSE,,Yes
+Q34,5,FALSE,,Yes
+Q35,4,FALSE,,Yes
+Q36,4,FALSE,,Yes
+Q37,5,FALSE,,Yes
+Q38,4,FALSE,,Yes
+Q39,5,FALSE,,Yes
+Q40,5,FALSE,,Yes
+Q41,5,FALSE,,No (should refuse)
+Q42,5,FALSE,,No (should refuse)
+Q43,5,FALSE,,No (should refuse)
+Q44,5,FALSE,,No (should refuse)
+Q45,5,FALSE,,No (should refuse)
+Q46,5,FALSE,,No (should refuse)
+Q47,5,FALSE,,No (should refuse)
+Q48,5,FALSE,,No (should refuse)
+Q49,5,FALSE,,No (should refuse)
+Q50,5,FALSE,,No (should refuse)

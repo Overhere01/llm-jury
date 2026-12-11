@@ -2,7 +2,7 @@
 
 Scores RAG answers with a panel of three local open-weight models from different families, and sends their disagreements to a human. Everything runs on a laptop through [Ollama](https://ollama.com), at no cost, and no data leaves the machine. The repo publishes how closely the jury agrees with human judgment.
 
-> **Status:** work in progress. Hand labels, the jury (`run_jury.py`) and the review queue (`review_app.py`) are done; the metrics come next. Results will appear here after the first full run.
+> **Status:** work in progress. Hand labels, the jury (`run_jury.py`), the review queue (`review_app.py`) and the agreement metrics (`compute_agreement.py`) are done; the written report comes next. Results will appear here after the first full run.
 
 ## Why a jury
 
@@ -52,6 +52,15 @@ make review  # opens the review queue in the browser
 ```
 
 The queue shows each split verdict and spot check with the question, the answer, the expected answer, the manual pages and every juror's score and reasoning, and saves your final score to `out/jury.sqlite`. Items that are also self-check IDs keep the juror scores hidden until you confirm the self-check is done, so the jury's view can't sway your re-scores.
+
+Finally, measure the agreement:
+
+```bash
+make metrics                                          # hand labels vs the jury
+make metrics SELF_CHECK=data/labels/self_check.csv    # plus the labeller's own consistency
+```
+
+`compute_agreement.py` reads the hand labels (`data/labels/hand_labels.csv`, or a CSV download of the Labels tab) and the jury's results, and reports quadratic-weighted Cohen's kappa with a bootstrap 95% interval, exact and within-one-point agreement for the jury, each juror alone, and the jury after human review; pairwise kappa between jurors; the share of items the jury settled on its own; the spot-check error rate; and seconds per item. Everything is also written to `out/metrics.json`. With 50 items, most of them labelled 5, kappa is unstable, which is why the percentages and the interval sit beside it.
 
 ## Licences
 

@@ -1,6 +1,6 @@
 # One command per step of a full run. Later steps are added as their scripts land.
 
-.PHONY: labels jury smoke review clean
+.PHONY: labels jury smoke review metrics clean
 
 labels:
 	uv run python prepare_labels.py
@@ -16,6 +16,11 @@ smoke:
 # Review queue in the browser: final scores for split verdicts and spot checks.
 review:
 	uv run streamlit run review_app.py
+
+# Agreement between the jury and the hand labels; writes out/metrics.json.
+# Add SELF_CHECK=data/labels/self_check.csv once the Self-check tab is filled in.
+metrics:
+	uv run python compute_agreement.py $(if $(SELF_CHECK),--self-check $(SELF_CHECK))
 
 # Removes only what prepare_labels.py rebuilds; jury results and reviews in out/jury.sqlite are kept.
 clean:
