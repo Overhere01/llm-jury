@@ -2,7 +2,7 @@
 
 Scores RAG answers with a panel of three local open-weight models from different families, and sends their disagreements to a human. Everything runs on a laptop through [Ollama](https://ollama.com), at no cost, and no data leaves the machine. The repo publishes how closely the jury agrees with human judgment.
 
-> **Status:** work in progress. Hand labels, the jury (`run_jury.py`), the review queue (`review_app.py`) and the agreement metrics (`compute_agreement.py`) are done; the written report comes next. Results will appear here after the first full run.
+> **Status:** work in progress. Hand labels, the jury (`run_jury.py`), the review queue (`review_app.py`), the agreement metrics (`compute_agreement.py`) and the report (`make_report.py`) are done. The results below are preliminary until the review and the self-check are finished.
 
 ## Why a jury
 
@@ -24,6 +24,25 @@ A single judge model tends to prefer its own outputs, and large judges are slow 
 - **Hand labels** are made before any juror runs, without looking at model scores.
 - **Verdict:** the jury's score is the median of the three jurors. Unanimous items are settled automatically, and a 10% sample of them is spot-checked. Split items go to a human review queue.
 - **Agreement:** quadratic-weighted Cohen's kappa between the jury and the hand labels, for each juror alone, and between jurors.
+
+<!-- results:start -->
+
+## Results
+
+> **Preliminary:** 7 of 7 flagged items still to review; the labeller's self-check.
+
+50 citewise answers, scored by the jury and by hand. Quadratic-weighted kappa with the hand labels (95% interval):
+
+| Rater | Kappa | Exact | Within one |
+| --- | --- | --- | --- |
+| **Jury** | 0.35 (0.00 to 0.69) | 70% | 98% |
+| gemma alone | 0.32 (-0.06 to 0.66) | 66% | 98% |
+| llama alone | 0.36 (0.00 to 0.68) | 68% | 98% |
+| mistral alone | 0.31 (0.00 to 0.60) | 66% | 96% |
+
+The jury settled 96% of items on its own, at 47.7 seconds per item on a MacBook Pro. Full results and caveats: [results.md](results.md).
+
+<!-- results:end -->
 
 ## Run it
 
@@ -61,6 +80,14 @@ make metrics SELF_CHECK=data/labels/self_check.csv    # plus the labeller's own 
 ```
 
 `compute_agreement.py` reads the hand labels (`data/labels/hand_labels.csv`, or a CSV download of the Labels tab) and the jury's results, and reports quadratic-weighted Cohen's kappa with a bootstrap 95% interval, exact and within-one-point agreement for the jury, each juror alone, and the jury after human review; pairwise kappa between jurors; the share of items the jury settled on its own; the spot-check error rate; and seconds per item. Everything is also written to `out/metrics.json`. With 50 items, most of them labelled 5, kappa is unstable, which is why the percentages and the interval sit beside it.
+
+Then write the report:
+
+```bash
+make metrics report   # recompute, then rewrite results.md and the Results section above
+```
+
+`make_report.py` writes [results.md](results.md) and the Results table in this README from `out/metrics.json`. Only totals are published, never per-item scores. Both are marked preliminary until every flagged item is reviewed and the self-check is in.
 
 ## Licences
 

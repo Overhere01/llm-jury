@@ -107,14 +107,15 @@ def load_self_check(path: Path) -> list[tuple[str, int, int]]:
     return pairs
 
 
-def pick_run(db: sqlite3.Connection, run_id: int | None) -> tuple[int, dict]:
+def pick_run(db: sqlite3.Connection, run_id: int | None) -> tuple[int, dict, str]:
+    """The run's id, settings and finish time."""
     if run_id is None:
-        row = db.execute("SELECT run_id, settings FROM runs WHERE finished IS NOT NULL ORDER BY run_id DESC").fetchone()
+        row = db.execute("SELECT run_id, settings, finished FROM runs WHERE finished IS NOT NULL ORDER BY run_id DESC").fetchone()
     else:
-        row = db.execute("SELECT run_id, settings FROM runs WHERE run_id = ? AND finished IS NOT NULL", (run_id,)).fetchone()
+        row = db.execute("SELECT run_id, settings, finished FROM runs WHERE run_id = ? AND finished IS NOT NULL", (run_id,)).fetchone()
     if not row:
         sys.exit("No finished jury run" + (f" {run_id}" if run_id else "") + " in the database.")
-    return row[0], json.loads(row[1])
+    return row[0], json.loads(row[1]), row[2]
 
 
 def kappa(a: list[int], b: list[int]) -> float | None:
@@ -149,6 +150,8 @@ def compare(rater: list[int], human: list[int]) -> dict:
         "exact": round(sum(r == h for r, h in zip(rater, human)) / n, 3),
         "within_one": round(sum(abs(r - h) <= 1 for r, h in zip(rater, human)) / n, 3),
         "mean_score": round(statistics.mean(rater), 2),
+        "higher": sum(r > h for r, h in zip(rater, human)),   # items scored above the hand label
+        "lower": sum(r < h for r, h in zip(rater, human)),
         "n": n,
     }
 
@@ -164,7 +167,7 @@ def main() -> None:
 
     labels = load_labels(args.labels)
     db = sqlite3.connect(args.db)
-    run_id, settings = pick_run(db, args.run)
+    run_id, settings, finished = pick_run(db, args.run)
     seats = list(settings["jurors"])
 
     scores: dict[str, dict[str, int | None]] = {}
@@ -189,6 +192,7 @@ def main() -> None:
 
     results = {
         "run_id": run_id,
+        "run_finished": finished,
         "settings": settings,
         "items": len(ids),
         "left_out": left_out,

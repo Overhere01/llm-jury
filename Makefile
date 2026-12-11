@@ -1,6 +1,6 @@
 # One command per step of a full run. Later steps are added as their scripts land.
 
-.PHONY: labels jury smoke review metrics clean
+.PHONY: labels jury smoke review metrics report clean
 
 labels:
 	uv run python prepare_labels.py
@@ -21,6 +21,10 @@ review:
 # Add SELF_CHECK=data/labels/self_check.csv once the Self-check tab is filled in.
 metrics:
 	uv run python compute_agreement.py $(if $(SELF_CHECK),--self-check $(SELF_CHECK))
+
+# results.md and the README's results table, from out/metrics.json.
+report:
+	uv run python make_report.py
 
 # Removes only what prepare_labels.py rebuilds; jury results and reviews in out/jury.sqlite are kept.
 clean:
