@@ -1,6 +1,6 @@
 # One command per step of a full run. Later steps are added as their scripts land.
 
-.PHONY: labels jury smoke demo review metrics report clean
+.PHONY: labels jury smoke demo video review metrics report clean
 
 labels:
 	uv run python prepare_labels.py
@@ -19,6 +19,12 @@ smoke:
 demo:
 	rm -f out/demo.sqlite
 	uv run python run_jury.py --ids Q10 Q19 --show-reasons --db out/demo.sqlite
+
+# Captioned demo video (no camera, no voice) in out/video/llm-jury-demo.mp4: records
+# make demo, captures the README, review screen and results, and stitches them with
+# ffmpeg. Needs: brew install ffmpeg asciinema agg, and Google Chrome. About 3 minutes.
+video:
+	uv run --with playwright --with markdown python demo/make_video.py
 
 # Review queue in the browser: final scores for split verdicts and spot checks.
 review:

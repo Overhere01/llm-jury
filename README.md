@@ -2,7 +2,7 @@
 
 Scores RAG answers with a panel of three local open-weight models from different families, and sends their disagreements to a human. Everything runs on a laptop through [Ollama](https://ollama.com), at no cost, and no data leaves the machine. The repo publishes how closely the jury agrees with human judgment.
 
-> **Status:** work in progress. Hand labels, the jury (`run_jury.py`), the review queue (`review_app.py`), the agreement metrics (`compute_agreement.py`) and the report (`make_report.py`) are done. The results below are preliminary until the review and the self-check are finished.
+> **Status:** work in progress. Hand labels, the jury (`run_jury.py`), the review queue (`review_app.py`), the agreement metrics (`compute_agreement.py`) and the report (`make_report.py`) are done. The results below are preliminary until the labeller's self-check is finished.
 
 ## Why a jury
 
@@ -60,6 +60,7 @@ Then score every answer with the jury:
 ```bash
 make smoke   # 2 items, to check Ollama and the jurors
 make demo    # 2 items with every juror's reasoning and verdict, about 2 minutes
+make video   # a captioned demo video from the real run (needs ffmpeg, asciinema, agg)
 make jury    # all 50 items
 ```
 
