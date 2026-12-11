@@ -3,6 +3,7 @@
 Usage:
     uv run python run_jury.py                 # all items, all three jurors, new run
     uv run python run_jury.py --limit 2       # smoke test on the first 2 items
+    uv run python run_jury.py --ids Q10 Q19 --show-reasons   # a short demo
     uv run python run_jury.py --resume 3      # finish run 3 after an interruption
     uv run python run_jury.py --agree exact   # stricter rule: all three scores identical
 
@@ -35,6 +36,7 @@ import random
 import sqlite3
 import statistics
 import sys
+import textwrap
 import time
 from datetime import datetime
 from pathlib import Path
@@ -182,7 +184,8 @@ def unload(client: ollama.Client, model: str) -> None:
     client.generate(model=model, prompt="", keep_alive=0)
 
 
-def score_all(db, client, run_id: int, items: list[dict], jurors: dict[str, str], with_reference: bool) -> None:
+def score_all(db, client, run_id: int, items: list[dict], jurors: dict[str, str], with_reference: bool,
+              show_reasons: bool = False) -> None:
     system = system_prompt()
     done = {(i, j) for i, j in db.execute("SELECT item_id, juror FROM scores WHERE run_id = ?", (run_id,))}
     for seat, model in jurors.items():
@@ -203,10 +206,14 @@ def score_all(db, client, run_id: int, items: list[dict], jurors: dict[str, str]
             db.commit()  # after every score, so an interruption loses at most one
             shown = verdict.score if verdict else f"ERROR ({error})"
             print(f"  [{n}/{len(todo)}] {item['id']}: {shown}  {seconds:.1f}s")
+            if show_reasons and verdict:
+                print(textwrap.fill(verdict.justification, width=88, initial_indent="        ",
+                                    subsequent_indent="        "))
         unload(client, model)
 
 
-def apply_verdicts(db, run_id: int, items: list[dict], jurors: dict[str, str], agree: str, spot_rate: float) -> None:
+def apply_verdicts(db, run_id: int, items: list[dict], jurors: dict[str, str], agree: str, spot_rate: float,
+                   show_items: bool = False) -> None:
     scores: dict[str, dict[str, int | None]] = {}
     for item_id, seat, score in db.execute("SELECT item_id, juror, score FROM scores WHERE run_id = ?", (run_id,)):
         scores.setdefault(item_id, {})[seat] = score
@@ -234,10 +241,29 @@ def apply_verdicts(db, run_id: int, items: list[dict], jurors: dict[str, str], a
     db.execute("UPDATE runs SET finished = ? WHERE run_id = ?", (datetime.now().isoformat(timespec="seconds"), run_id))
     db.commit()
 
+    if show_items:
+        print()
+        for item, r in zip(items, rows):
+            got = "  ".join(f"{seat} {scores.get(item['id'], {}).get(seat)}" for seat in jurors)
+            outcome = {"split": "jurors disagree: goes to a human", "spot_check": "agreed, but picked for a spot check",
+                       "missing_score": "a score is missing: goes to a human"}.get(r[4], "agreed: settled automatically")
+            print(f"{item['id']}: {item['question']}")
+            print(f"    {got}  ->  jury score {r[1]}, {outcome}")
+
     counts = {k: sum(r[4] == k for r in rows) for k in ("split", "spot_check", "missing_score")}
     print(f"\nRun {run_id}: {len(rows)} items, {len(agreed_ids)} agreed ({agree} rule), "
           f"{counts['split']} split, {counts['spot_check']} spot checks, {counts['missing_score']} missing a score.")
-    print(f"For review: {counts['split'] + counts['spot_check'] + counts['missing_score']} items.")
+    n_review = counts['split'] + counts['spot_check'] + counts['missing_score']
+    print(f"For review: {n_review} item{'' if n_review == 1 else 's'}.")
+
+
+def select(items: list[dict], limit: int | None, ids: list[str] | None) -> list[dict]:
+    if ids:
+        unknown = sorted(set(ids) - {item["id"] for item in items})
+        if unknown:
+            sys.exit(f"Unknown item IDs: {', '.join(unknown)}")
+        items = [item for item in items if item["id"] in ids]
+    return items[:limit]
 
 
 def main() -> None:
@@ -245,6 +271,8 @@ def main() -> None:
     parser.add_argument("--items", type=Path, default=DEFAULT_ITEMS, help="items from prepare_labels.py (JSONL)")
     parser.add_argument("--db", type=Path, default=DEFAULT_DB, help="SQLite file for results")
     parser.add_argument("--limit", type=int, help="only the first N items (a smoke test)")
+    parser.add_argument("--ids", nargs="+", metavar="ID", help="only these items, e.g. Q10 Q19 (a demo)")
+    parser.add_argument("--show-reasons", action="store_true", help="print each juror's justification and each verdict")
     parser.add_argument("--jurors", nargs="+", choices=list(JURORS), default=list(JURORS), help="seats to run")
     parser.add_argument("--agree", choices=["within1", "exact"], default="within1",
                         help="agreement rule: all within one point (default) or identical")
@@ -253,7 +281,7 @@ def main() -> None:
     parser.add_argument("--resume", type=int, metavar="RUN_ID", help="continue an earlier run")
     args = parser.parse_args()
 
-    items = load_items(args.items)[: args.limit]
+    items = select(load_items(args.items), args.limit, args.ids)
     jurors = {seat: JURORS[seat] for seat in args.jurors}
     db = open_db(args.db)
 
@@ -264,14 +292,14 @@ def main() -> None:
         settings = json.loads(row[0])
         run_id = args.resume
         jurors, with_reference = settings["jurors"], settings["reference_answer"]
-        items = load_items(args.items)[: settings.get("limit")]
+        items = select(load_items(args.items), settings.get("limit"), settings.get("ids"))
         print(f"Resuming run {run_id}")
     else:
         with_reference = not args.no_reference
         settings = {
             "jurors": jurors, "agree": args.agree, "spot_check": args.spot_check, "seed": SEED,
             "temperature": 0, "num_ctx": CONTEXT, "reference_answer": with_reference,
-            "items_file": args.items.name, "limit": args.limit,
+            "items_file": args.items.name, "limit": args.limit, "ids": args.ids,
         }
         run_id = start_run(db, settings)
         print(f"Run {run_id}: {len(items)} items, jurors {', '.join(jurors.values())}")
@@ -283,8 +311,8 @@ def main() -> None:
         sys.exit(f"Not installed in Ollama: {', '.join(missing)}")
 
     t = time.time()
-    score_all(db, client, run_id, items, jurors, with_reference)
-    apply_verdicts(db, run_id, items, jurors, settings["agree"], settings["spot_check"])
+    score_all(db, client, run_id, items, jurors, with_reference, args.show_reasons)
+    apply_verdicts(db, run_id, items, jurors, settings["agree"], settings["spot_check"], args.show_reasons)
     print(f"Took {(time.time() - t) / 60:.1f} min. Results in {args.db}.")
 
 

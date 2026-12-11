@@ -1,6 +1,6 @@
 # One command per step of a full run. Later steps are added as their scripts land.
 
-.PHONY: labels jury smoke review metrics report clean
+.PHONY: labels jury smoke demo review metrics report clean
 
 labels:
 	uv run python prepare_labels.py
@@ -12,6 +12,13 @@ jury:
 # Two items, separate database: checks Ollama and the jurors before a full run.
 smoke:
 	uv run python run_jury.py --limit 2 --db out/smoke.sqlite
+
+# For a screen recording: two items (one the jurors agree on, one they split on), each
+# juror's reasoning and the verdicts, in a fresh demo database. About 2 minutes.
+# Neither item is a self-check item, so watching it before the self-check is safe.
+demo:
+	rm -f out/demo.sqlite
+	uv run python run_jury.py --ids Q10 Q19 --show-reasons --db out/demo.sqlite
 
 # Review queue in the browser: final scores for split verdicts and spot checks.
 review:

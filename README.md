@@ -59,6 +59,7 @@ Then score every answer with the jury:
 
 ```bash
 make smoke   # 2 items, to check Ollama and the jurors
+make demo    # 2 items with every juror's reasoning and verdict, about 2 minutes
 make jury    # all 50 items
 ```
 
