@@ -29,7 +29,7 @@ A single judge model tends to prefer its own outputs, and large judges are slow 
 
 ## Results
 
-> **Preliminary:** 7 of 7 flagged items still to review; the labeller's self-check.
+> **Preliminary:** the labeller's self-check.
 
 50 citewise answers, scored by the jury and by hand. Quadratic-weighted kappa with the hand labels (95% interval):
 

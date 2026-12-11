@@ -16,7 +16,8 @@ Reads the citewise question set and one saved run of answers to it, and writes:
                             scores, kept for reference only.
     out/self_check_ids.txt  The IDs to re-score a few days after labelling (the
                             Self-check tab), drawn with a fixed seed so a rerun picks
-                            the same ones.
+                            the same ones. Items re-graded in the review queue before
+                            the self-check are swapped out (SEEN_BEFORE_SELF_CHECK).
 
 IDs are Q01, Q02, ... in the line order of the question file, which must match the
 order of the run's results; the script stops if it does not.
@@ -128,10 +129,24 @@ def write_items(path: Path, items: list[dict]) -> None:
             f.write(json.dumps(item, ensure_ascii=False) + "\n")
 
 
-def pick_self_check(ids: list[str], count: int, seed: int) -> list[str]:
+# Items re-graded in the review queue (run 1) before the self-check was done. The
+# labeller saw them again, and for some the jurors' reasoning, so they can't test
+# consistency: any self-check pick among them is replaced by a fresh draw (same
+# seed) from the items not seen. Original picks: Q01 Q03 Q08 Q09 Q10 Q26 Q31 Q35
+# Q44 Q48; Q01, Q08, Q10 and Q35 were replaced on 2026-12-11.
+SEEN_BEFORE_SELF_CHECK = {"Q01", "Q08", "Q10", "Q19", "Q27", "Q32", "Q35"}
+
+
+def pick_self_check(ids: list[str], count: int, seed: int, exclude: set[str] = frozenset()) -> list[str]:
     if count > len(ids):
         sys.exit(f"Cannot pick {count} self-check IDs from {len(ids)} items.")
-    return sorted(random.Random(seed).sample(ids, count))
+    first = random.Random(seed).sample(ids, count)
+    kept = [i for i in first if i not in exclude]
+    pool = [i for i in ids if i not in first and i not in exclude]
+    if count - len(kept) > len(pool):
+        sys.exit(f"Not enough unseen items to replace {count - len(kept)} self-check IDs.")
+    replacements = random.Random(seed).sample(pool, count - len(kept))
+    return sorted(kept + replacements)
 
 
 def main() -> None:
@@ -151,7 +166,7 @@ def main() -> None:
 
     ids = make_ids(len(questions))
     items = build_items(ids, questions, results, args.run.name, load_pages(args.pages))
-    self_check = pick_self_check(ids, args.self_check, args.seed)
+    self_check = pick_self_check(ids, args.self_check, args.seed, SEEN_BEFORE_SELF_CHECK)
 
     args.out.mkdir(parents=True, exist_ok=True)
     write_labels_csv(args.out / "labels_import.csv", items)

@@ -113,7 +113,7 @@ def results_md(m: dict) -> str:
     dist = m["label_distribution"]
     out = ["# Results", ""]
     if not final:
-        out += [f"> **Preliminary.** Still to come: {'; '.join(missing)}. Rerun `make metrics report` once they are done.", ""]
+        out += [f"> **Preliminary.** Still to come: {'; '.join(missing)}. Rerun `make metrics report` once {"it is" if len(missing) == 1 else "they are"} done.", ""]
     out += [
         f"Jury run {m['run_id']}, finished {m['run_finished'][:10]}: {m['items']} citewise answers (`qwen3:8b`) "
         f"on the FDA Food Code, scored 1–5 by three local models and by hand.",
@@ -184,6 +184,9 @@ def results_md(m: dict) -> str:
         "- **Jurors did not see the expected answer**, though the labeller did.",
         f"- **Settings:** temperature {s['temperature']}, seed {s['seed']}, context {s['num_ctx']} tokens for every "
         f"juror. No Qwen model sits on the jury, because `qwen3:8b` wrote the answers.",
+        "- **Self-check sample swapped.** Four of the ten self-check items first drawn (Q01, Q08, Q10, Q35) were "
+        "re-graded in the review queue before the self-check, so they were replaced by a fresh draw with the same "
+        "seed from items the labeller had not seen again (see `SEEN_BEFORE_SELF_CHECK` in `prepare_labels.py`).",
         f"- **Unsure labels:** {len(m['unsure_items'])} of {m['items']} hand labels "
         f"{'was' if len(m['unsure_items']) == 1 else 'were'} marked unsure.",
         "",
